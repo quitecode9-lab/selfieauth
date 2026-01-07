@@ -12,6 +12,7 @@ from .core import (
     MODEL_PATH,
     authenticate_frame,
     authenticate_once,
+    capture_frame,
     clear_known_faces,
     detect_frame,
     decode_base64_image,
@@ -20,7 +21,10 @@ from .core import (
     ensure_dirs,
     init_db,
     log_auth_result,
+    match_known_face,
+    register_user,
     train,
+    user_exists,
 )
 
 
@@ -198,6 +202,8 @@ def create_app(
                 properties:
                   name:
                     type: string
+                  email:
+                    type: string
                   count:
                     type: integer
                   delay:
@@ -208,6 +214,7 @@ def create_app(
                     type: boolean
                 required:
                   - name
+                  - email
                   - consent
         responses:
           200:
@@ -217,21 +224,37 @@ def create_app(
         """
         payload = request.get_json(silent=True) or {}
         name = (payload.get("name") or "").strip()
+        email = (payload.get("email") or "").strip()
         if not name:
             return jsonify({"error": "name is required"}), 400
+        if not email:
+            return jsonify({"error": "email is required"}), 400
         if payload.get("consent") is not True:
             return jsonify({"error": "consent is required to access the camera"}), 400
+        if user_exists(name, email):
+            return jsonify({"error": "user already exists"}), 409
 
         count = int(payload.get("count", 20))
         delay = float(payload.get("delay", 0.4))
         cam = int(payload.get("camera", camera_index))
 
+        if MODEL_PATH.exists() and LABELS_PATH.exists():
+            frame = capture_frame(cam)
+            match = match_known_face(frame, threshold)
+            if match:
+                return (
+                    jsonify({"error": f"face already enrolled as {match['name']}"}),
+                    409,
+                )
+
         captured = enroll(name, count, cam, delay, show_window=False)
         train()
+        register_user(name, email)
         return jsonify(
             {
                 "status": "enrolled",
                 "name": name,
+                "email": email,
                 "captured": captured,
                 "path": str((DATA_DIR / name).resolve()),
             }
@@ -252,6 +275,8 @@ def create_app(
                 properties:
                   name:
                     type: string
+                  email:
+                    type: string
                   images:
                     type: array
                     items:
@@ -261,6 +286,7 @@ def create_app(
                     type: boolean
                 required:
                   - name
+                  - email
                   - images
                   - consent
         responses:
@@ -271,10 +297,15 @@ def create_app(
         """
         payload = request.get_json(silent=True) or {}
         name = (payload.get("name") or "").strip()
+        email = (payload.get("email") or "").strip()
         if not name:
             return jsonify({"error": "name is required"}), 400
+        if not email:
+            return jsonify({"error": "email is required"}), 400
         if payload.get("consent") is not True:
             return jsonify({"error": "consent is required to access the camera"}), 400
+        if user_exists(name, email):
+            return jsonify({"error": "user already exists"}), 409
 
         images = payload.get("images") or []
         if not isinstance(images, list) or not images:
@@ -287,15 +318,25 @@ def create_app(
                 return jsonify({"error": f"image {idx + 1}: {error}"}), 400
             frames.append(frame)
 
+        if MODEL_PATH.exists() and LABELS_PATH.exists():
+            match = match_known_face(frames[0], threshold)
+            if match:
+                return (
+                    jsonify({"error": f"face already enrolled as {match['name']}"}),
+                    409,
+                )
+
         captured = enroll_from_frames(name, frames)
         if captured == 0:
             return jsonify({"error": "no faces detected in provided images"}), 400
 
         train()
+        register_user(name, email)
         return jsonify(
             {
                 "status": "enrolled",
                 "name": name,
+                "email": email,
                 "captured": captured,
                 "path": str((DATA_DIR / name).resolve()),
             }
