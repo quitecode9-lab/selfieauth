@@ -8,6 +8,7 @@ from .core import (
     SNAP_DIR,
     authenticate_frame,
     authenticate_once,
+    capture_frame,
     clear_known_faces,
     detect_frame,
     decode_base64_image,
@@ -16,8 +17,11 @@ from .core import (
     ensure_dirs,
     init_db,
     log_auth_result,
+    match_known_face,
+    register_user,
     recognize,
     train,
+    user_exists,
 )
 
 __all__ = [
@@ -30,6 +34,7 @@ __all__ = [
     "SNAP_DIR",
     "authenticate_frame",
     "authenticate_once",
+    "capture_frame",
     "clear_known_faces",
     "detect_frame",
     "decode_base64_image",
@@ -38,6 +43,9 @@ __all__ = [
     "ensure_dirs",
     "init_db",
     "log_auth_result",
+    "match_known_face",
+    "register_user",
     "recognize",
     "train",
+    "user_exists",
 ]
