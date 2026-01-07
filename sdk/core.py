@@ -31,6 +31,16 @@ def init_db() -> None:
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
             """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS auth_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -351,11 +361,70 @@ def authenticate_frame(frame: np.ndarray, threshold: float):
     }
 
 
+def match_known_face(frame: np.ndarray, threshold: float):
+    if not MODEL_PATH.exists() or not LABELS_PATH.exists():
+        return None
+
+    with LABELS_PATH.open("r", encoding="utf-8") as f:
+        label_map = {int(k): v for k, v in json.load(f).items()}
+
+    detector = face_detector()
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    rect = detect_largest_face(detector, gray)
+    if rect is None:
+        return None
+    face = crop_face(gray, rect)
+
+    recognizer = cv2.face.LBPHFaceRecognizer_create()
+    recognizer.read(str(MODEL_PATH))
+    label, confidence = recognizer.predict(face)
+    if confidence <= threshold:
+        return {
+            "name": label_map.get(label, "Unknown"),
+            "confidence": float(confidence),
+        }
+    return None
+
+
 def detect_frame(frame: np.ndarray) -> list[tuple[int, int, int, int]]:
     detector = face_detector()
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     faces = detector.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(80, 80))
     return [(int(x), int(y), int(w), int(h)) for (x, y, w, h) in faces]
+
+
+def capture_frame(camera_index: int) -> np.ndarray:
+    cap = cv2.VideoCapture(camera_index)
+    if not cap.isOpened():
+        raise RuntimeError("Could not open webcam")
+    ok, frame = cap.read()
+    cap.release()
+    if not ok or frame is None:
+        raise RuntimeError("Could not read from webcam")
+    return frame
+
+
+def user_exists(name: str, email: str) -> bool:
+    init_db()
+    with sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT id FROM users WHERE name = ? OR email = ? LIMIT 1",
+            (name, email),
+        ).fetchone()
+    return row is not None
+
+
+def register_user(name: str, email: str) -> None:
+    init_db()
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            INSERT INTO users (name, email, created_at)
+            VALUES (?, ?, ?)
+            """,
+            (name, email, time.strftime("%Y-%m-%dT%H:%M:%S")),
+        )
+        conn.commit()
 
 
 def decode_base64_image(raw_image: str):
