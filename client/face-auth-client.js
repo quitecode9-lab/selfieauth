@@ -86,7 +86,7 @@
     });
   };
 
-  FaceAuthClient.prototype.signup = async function (name, options) {
+  FaceAuthClient.prototype.signup = async function (name, email, options) {
     var opts = options || {};
     var count = typeof opts.count === "number" ? opts.count : 6;
     var intervalMs = typeof opts.intervalMs === "number" ? opts.intervalMs : 300;
@@ -103,6 +103,7 @@
 
     return this._postJson("/signup-frame", {
       name: name,
+      email: email,
       images: images,
       consent: true,
     });
