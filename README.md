@@ -25,7 +25,7 @@ This is a small learning project to understand basic face datasets, training, an
 
 ## 3. Available endpoints
 
-- `POST /signup` enroll a person and retrain
+- `POST /signup` enroll a person and retrain (name + email required)
 - `POST /authenticate` authenticate once from camera
 - `POST /authenticate-frame` authenticate from a client-captured image
 - `POST /deletefaces` clear all known faces, models, snapshots, and logs
