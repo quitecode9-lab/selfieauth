@@ -389,6 +389,8 @@
             <div class="field" id="signupField" style="display: none;">
               <label for="name">Full name</label>
               <input id="name" placeholder="Anoop" autocomplete="name">
+              <label for="email">Email</label>
+              <input id="email" placeholder="anoop@example.com" autocomplete="email">
             </div>
 
             <div class="row">
@@ -420,6 +422,7 @@
       const overlay = document.getElementById("overlay");
       const result = document.getElementById("result");
       const nameInput = document.getElementById("name");
+      const emailInput = document.getElementById("email");
       const signupField = document.getElementById("signupField");
       const startBtn = document.getElementById("start");
       const stopBtn = document.getElementById("stop");
@@ -578,6 +581,11 @@
               setResult("Enter a name before enrolling.");
               return;
             }
+            const email = (emailInput.value || "").trim();
+            if (!email) {
+              setResult("Enter an email before enrolling.");
+              return;
+            }
             const count = 8;
             const intervalMs = 350;
             setProgress(0);
@@ -586,7 +594,7 @@
               completed += 1;
               setProgress((completed / count) * 100);
             }, intervalMs);
-            const payload = await client.signup(name, { count, intervalMs });
+            const payload = await client.signup(name, email, { count, intervalMs });
             clearInterval(timer);
             setProgress(100);
             setResult(JSON.stringify(payload, null, 2));
