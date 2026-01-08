@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Face Verify</title>
+    <link rel="icon" href="data:,">
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
 
@@ -247,6 +248,38 @@
         display: none;
       }
 
+      .success {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(circle at 20% 10%, #fff1e4 0%, #f7f1ea 45%, #efe8df 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        z-index: 10;
+      }
+
+      .success-card {
+        background: #ffffff;
+        border: 1px solid var(--stroke);
+        border-radius: 20px;
+        padding: 28px 22px;
+        text-align: center;
+        max-width: 420px;
+        width: 100%;
+        box-shadow: 0 18px 40px rgba(15, 21, 38, 0.12);
+      }
+
+      .success-card h2 {
+        margin: 0 0 8px;
+        font-size: 24px;
+      }
+
+      .success-card p {
+        margin: 0 0 18px;
+        color: var(--muted);
+      }
+
       button:disabled {
         opacity: 0.6;
         cursor: not-allowed;
@@ -337,34 +370,41 @@
   </head>
   <body>
     <div class="page">
+      <div class="success hidden" id="successScreen" style="display: none;">
+        <div class="success-card">
+          <h2 id="welcomeTitle">Welcome</h2>
+          <p id="welcomeSub">Authentication complete.</p>
+          <button id="logoutBtn" class="primary" type="button">Log out</button>
+        </div>
+      </div>
       <header class="hero">
-        <div class="brand">Face Verify</div>
-        <h1>Confirm your identity in seconds.</h1>
-        <p class="sub">A quick face check to unlock access securely.</p>
+        <div class="brand" id="brandName">Face Verify</div>
+        <h1 id="heroTitle">Confirm your identity in seconds.</h1>
+        <p class="sub" id="heroSub">A quick face check to unlock access securely.</p>
       </header>
 
       <main class="shell">
         <section class="card fade-in" id="consentPanel">
-          <div class="chip">Step 1 • Consent</div>
+          <div class="chip" id="consentChip">Step 1 • Consent</div>
           <div class="step" style="margin-top: 12px;">
             <div>✔</div>
             <div>
-              <strong>Use your camera</strong>
-              <div>We only send snapshots for verification. No video is stored.</div>
+              <strong id="consentTitle1">Use your camera</strong>
+              <div id="consentDesc1">We only send snapshots for verification. No video is stored.</div>
             </div>
           </div>
           <div class="step" style="margin-top: 12px;">
             <div>✔</div>
             <div>
-              <strong>Match your profile</strong>
-              <div>Keep your face inside the circle for best results.</div>
+              <strong id="consentTitle2">Match your profile</strong>
+              <div id="consentDesc2">Keep your face inside the circle for best results.</div>
             </div>
           </div>
           <div class="step" style="margin-top: 12px;">
             <div>✔</div>
             <div>
-              <strong>Confirm access</strong>
-              <div>We show the decision instantly.</div>
+              <strong id="consentTitle3">Confirm access</strong>
+              <div id="consentDesc3">We show the decision instantly.</div>
             </div>
           </div>
           <div class="consent-actions">
@@ -378,12 +418,12 @@
             <video id="video" autoplay playsinline muted></video>
             <canvas id="overlay"></canvas>
           </div>
-          <div class="hint">Align your face inside the ring.</div>
+          <div class="hint" id="hintText">Align your face inside the ring.</div>
 
           <div class="controls">
             <div class="mode" role="tablist">
-              <button class="mode-btn active" data-mode="auth">Face Check</button>
-              <button class="mode-btn" data-mode="signup">Enroll</button>
+              <button class="mode-btn" data-mode="auth" id="loginTab">Login</button>
+              <button class="mode-btn" data-mode="signup" id="signupTab">Sign up</button>
             </div>
 
             <div class="field" id="signupField" style="display: none;">
@@ -393,12 +433,11 @@
               <input id="email" placeholder="anoop@example.com" autocomplete="email">
             </div>
 
-            <div class="row">
-              <button id="start" class="secondary">Start camera</button>
-              <button id="stop" class="secondary">Stop</button>
+            <div class="row hidden" id="cameraControls">
+              <button id="stop" class="secondary hidden">Stop</button>
             </div>
 
-            <button id="primary" class="primary">Capture & Authenticate</button>
+            <button id="primary" class="primary hidden">Authenticate</button>
 
             <div class="status">
               <span class="dot" id="liveDot"></span>
@@ -421,17 +460,34 @@
       const video = document.getElementById("video");
       const overlay = document.getElementById("overlay");
       const result = document.getElementById("result");
+      const brandName = document.getElementById("brandName");
+      const heroTitle = document.getElementById("heroTitle");
+      const heroSub = document.getElementById("heroSub");
+      const consentChip = document.getElementById("consentChip");
+      const consentTitle1 = document.getElementById("consentTitle1");
+      const consentDesc1 = document.getElementById("consentDesc1");
+      const consentTitle2 = document.getElementById("consentTitle2");
+      const consentDesc2 = document.getElementById("consentDesc2");
+      const consentTitle3 = document.getElementById("consentTitle3");
+      const consentDesc3 = document.getElementById("consentDesc3");
+      const hintText = document.getElementById("hintText");
+      const loginTab = document.getElementById("loginTab");
+      const signupTab = document.getElementById("signupTab");
       const nameInput = document.getElementById("name");
       const emailInput = document.getElementById("email");
       const signupField = document.getElementById("signupField");
-      const startBtn = document.getElementById("start");
       const stopBtn = document.getElementById("stop");
       const primaryBtn = document.getElementById("primary");
+      const cameraControls = document.getElementById("cameraControls");
       const apiBase = document.getElementById("apiBase");
       const statusText = document.getElementById("statusText");
       const liveDot = document.getElementById("liveDot");
       const progress = document.getElementById("progress");
       const progressBar = document.getElementById("progressBar");
+      const successScreen = document.getElementById("successScreen");
+      const welcomeTitle = document.getElementById("welcomeTitle");
+      const welcomeSub = document.getElementById("welcomeSub");
+      const logoutBtn = document.getElementById("logoutBtn");
       const modeButtons = document.querySelectorAll(".mode-btn");
       const overlayCtx = overlay.getContext("2d");
       const agreeBtn = document.getElementById("agreeBtn");
@@ -444,11 +500,79 @@
       apiBase.textContent = "API: " + baseUrl;
 
       const client = new FaceAuthClient({ video, baseUrl });
-      let mode = "auth";
+      let mode = null;
       let detectTimer = null;
+      const uiConfig = window.FaceVerifyConfig || {};
+      const authLabel = uiConfig.authLabel || "Authenticate";
+      const signupLabel = uiConfig.signupLabel || "Sign up";
+      const loginTabLabel = uiConfig.loginTabLabel || "Login";
+      const signupTabLabel = uiConfig.signupTabLabel || "Sign up";
+      const statusIdleLabel = uiConfig.statusIdleLabel || "Camera idle";
+      const statusLiveLabel = uiConfig.statusLiveLabel || "Camera active";
+
+      successScreen.classList.add("hidden");
+      successScreen.style.display = "none";
+
+      const applyConfig = () => {
+        if (uiConfig.brand) brandName.textContent = uiConfig.brand;
+        if (uiConfig.title) heroTitle.textContent = uiConfig.title;
+        if (uiConfig.subtitle) heroSub.textContent = uiConfig.subtitle;
+        if (uiConfig.consentTitle) consentChip.textContent = uiConfig.consentTitle;
+        if (uiConfig.hint) hintText.textContent = uiConfig.hint;
+        if (uiConfig.welcomeTitle) welcomeTitle.textContent = uiConfig.welcomeTitle;
+        if (uiConfig.welcomeSub) welcomeSub.textContent = uiConfig.welcomeSub;
+        if (uiConfig.agreeLabel) agreeBtn.textContent = uiConfig.agreeLabel;
+        if (uiConfig.quitLabel) quitBtn.textContent = uiConfig.quitLabel;
+        if (uiConfig.logoutLabel) logoutBtn.textContent = uiConfig.logoutLabel;
+        loginTab.textContent = loginTabLabel;
+        signupTab.textContent = signupTabLabel;
+
+        if (Array.isArray(uiConfig.consentItems)) {
+          const items = uiConfig.consentItems;
+          if (items[0]) {
+            if (items[0].title) consentTitle1.textContent = items[0].title;
+            if (items[0].desc) consentDesc1.textContent = items[0].desc;
+          }
+          if (items[1]) {
+            if (items[1].title) consentTitle2.textContent = items[1].title;
+            if (items[1].desc) consentDesc2.textContent = items[1].desc;
+          }
+          if (items[2]) {
+            if (items[2].title) consentTitle3.textContent = items[2].title;
+            if (items[2].desc) consentDesc3.textContent = items[2].desc;
+          }
+        }
+
+        if (uiConfig.colors) {
+          const root = document.documentElement.style;
+          if (uiConfig.colors.accent) root.setProperty("--accent", uiConfig.colors.accent);
+          if (uiConfig.colors.accentDark) root.setProperty("--accent-dark", uiConfig.colors.accentDark);
+          if (uiConfig.colors.ring) root.setProperty("--ring", uiConfig.colors.ring);
+          if (uiConfig.colors.ink) root.setProperty("--ink", uiConfig.colors.ink);
+          if (uiConfig.colors.muted) root.setProperty("--muted", uiConfig.colors.muted);
+          if (uiConfig.colors.surface) root.setProperty("--surface", uiConfig.colors.surface);
+          if (uiConfig.colors.stroke) root.setProperty("--stroke", uiConfig.colors.stroke);
+          if (uiConfig.colors.soft) root.setProperty("--soft", uiConfig.colors.soft);
+          if (uiConfig.colors.success) root.setProperty("--success", uiConfig.colors.success);
+        }
+      };
+
+      applyConfig();
 
       const setResult = (payload) => {
         result.textContent = payload || "";
+      };
+
+      const showSuccess = (name) => {
+        welcomeTitle.textContent = name ? `Welcome ${name}` : "Welcome";
+        successScreen.classList.remove("hidden");
+        successScreen.style.display = "flex";
+      };
+
+      const clearSession = () => {
+        successScreen.classList.add("hidden");
+        successScreen.style.display = "none";
+        setResult("");
       };
 
       const setProgress = (value) => {
@@ -463,7 +587,7 @@
 
       const setLive = (isLive) => {
         liveDot.classList.toggle("live", isLive);
-        statusText.textContent = isLive ? "Camera active" : "Camera idle";
+        statusText.textContent = isLive ? statusLiveLabel : statusIdleLabel;
       };
 
       const resizeOverlay = () => {
@@ -529,7 +653,9 @@
           btn.classList.toggle("active", btn.dataset.mode === mode);
         });
         signupField.style.display = mode === "signup" ? "grid" : "none";
-        primaryBtn.textContent = mode === "signup" ? "Capture & Enroll" : "Capture & Authenticate";
+        primaryBtn.textContent = mode === "signup" ? signupLabel : authLabel;
+        cameraControls.classList.toggle("hidden", !mode);
+        primaryBtn.classList.toggle("hidden", !mode);
         setResult("");
       };
 
@@ -554,25 +680,30 @@
         }
       });
 
-      startBtn.addEventListener("click", async () => {
-        await client.startCamera();
-        resizeOverlay();
-        startDetectionLoop();
-        setLive(true);
-        setResult("");
-      });
-
       stopBtn.addEventListener("click", () => {
         client.stopCamera();
         stopDetectionLoop();
         setLive(false);
+        stopBtn.classList.add("hidden");
         setResult("");
+      });
+
+      logoutBtn.addEventListener("click", () => {
+        clearSession();
       });
 
       primaryBtn.addEventListener("click", async () => {
         if (!client.stream) {
-          setResult("Start the camera first.");
-          return;
+          try {
+            await client.startCamera();
+            resizeOverlay();
+            startDetectionLoop();
+            setLive(true);
+            stopBtn.classList.remove("hidden");
+          } catch (err) {
+            setResult("Unable to access the camera.");
+            return;
+          }
         }
         try {
           if (mode === "signup") {
@@ -594,13 +725,18 @@
               completed += 1;
               setProgress((completed / count) * 100);
             }, intervalMs);
+            await new Promise((resolve) => setTimeout(resolve, 1200));
             const payload = await client.signup(name, email, { count, intervalMs });
             clearInterval(timer);
             setProgress(100);
             setResult(JSON.stringify(payload, null, 2));
           } else {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
             const payload = await client.authenticate({});
             setResult(JSON.stringify(payload, null, 2));
+            if (payload && payload.status === "granted") {
+              showSuccess(payload.name);
+            }
           }
         } catch (err) {
           setResult(err.message || "Request failed");
@@ -610,6 +746,8 @@
       });
 
       setMode(mode);
+      // Always start on the main flow after reload.
+      clearSession();
     </script>
   </body>
 </html>
