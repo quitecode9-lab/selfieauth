@@ -31,6 +31,7 @@ The client uses `window.FaceVerifyConfig` for simple branding and text changes.
     colors: { accent: "#0f6f4f" }
   };
 </script>
+<!-- Use your hosted build of the client from `client/face-auth-client.js` (or `client/dist/face-auth-client.js` if you build one) -->
 <script src="https://your-cdn.example.com/face-auth-client.js"></script>
 <script>
   const client = new FaceAuthClient({
@@ -53,6 +54,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+<details>
+<summary>Run locally (no Docker)</summary>
+
 Start API:
 ```bash
 python app.py serve --cors "http://127.0.0.1:5500"
@@ -63,6 +67,29 @@ Start UI:
 python -m http.server 5500 -d client
 ```
 
+Then open:
+- UI: `http://127.0.0.1:5500`
+- Swagger: `http://127.0.0.1:8000/apidocs`
+
 Stop:
 - API: Ctrl+C
 - UI server: Ctrl+C
+</details>
+
+## Docker
+<details>
+<summary>Run with Docker Compose</summary>
+
+Bring up the API and UI together:
+```bash
+docker-compose up --build
+```
+
+Then open:
+- UI: `http://127.0.0.1:5500`
+- Swagger: `http://127.0.0.1:8000/apidocs`
+
+Notes:
+- The UI defaults to `http://127.0.0.1:8000` for the API. You can override with `?api=http://127.0.0.1:8000`.
+- The Compose file already maps `/dev/video0` for Linux webcam access.
+</details>
