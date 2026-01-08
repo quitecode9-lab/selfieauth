@@ -1,6 +1,42 @@
 (function (global) {
   "use strict";
 
+  // Override any of these by defining window.FaceVerifyConfig before this script runs.
+  global.FaceVerifyConfig = global.FaceVerifyConfig || {
+    brand: "Face Verify App",
+    title: "Confirm your identity in seconds.",
+    subtitle: "A quick face check to unlock access securely.",
+    consentTitle: "Step 1 • Consent",
+    consentItems: [
+      { title: "Use your camera", desc: "We only send snapshots for verification. No video is stored." },
+      { title: "Match your profile", desc: "Keep your face inside the circle for best results." },
+      { title: "Confirm access", desc: "We show the decision instantly." },
+    ],
+    hint: "Align your face inside the ring.",
+    loginTabLabel: "Login",
+    signupTabLabel: "Sign up",
+    authLabel: "Authenticate",
+    signupLabel: "Sign up",
+    agreeLabel: "Agree",
+    quitLabel: "Quit",
+    logoutLabel: "Log out",
+    welcomeTitle: "Welcome",
+    welcomeSub: "Authentication complete.",
+    statusIdleLabel: "Camera idle",
+    statusLiveLabel: "Camera active",
+    colors: {
+      accent: "#d07a2d",
+      accentDark: "#a8581f",
+      ring: "rgba(208, 122, 45, 0.25)",
+      ink: "#1c1511",
+      muted: "#6b5f57",
+      surface: "#ffffff",
+      stroke: "#eaded3",
+      soft: "#faf3ec",
+      success: "#2e9e6b",
+    },
+  };
+
   function FaceAuthClient(options) {
     var opts = options || {};
     this.baseUrl = (opts.baseUrl || "").replace(/\/$/, "");
