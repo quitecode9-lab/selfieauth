@@ -1,4 +1,4 @@
-# Face Detector (OpenCV)
+# SelfieAuth (OpenCV)
 
 ## About
 Local face-recognition demo for enrollment and authentication. It is split into two parts:

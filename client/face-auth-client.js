@@ -3,7 +3,7 @@
 
   // Override any of these by defining window.FaceVerifyConfig before this script runs.
   global.FaceVerifyConfig = global.FaceVerifyConfig || {
-    brand: "Face Verify App",
+    brand: "SelfieAuth",
     title: "Confirm your identity in seconds.",
     subtitle: "A quick face check to unlock access securely.",
     consentTitle: "Step 1 • Consent",
